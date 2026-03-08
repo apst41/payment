@@ -1,0 +1,38 @@
+import PaymentHeader from "../components/PaymentHeader"
+
+const PaymentProcessingPage = () => {
+    return (
+        <div className="min-h-screen bg-gray-50">
+
+            <PaymentHeader merchantName="Infinitypay" />
+
+            <div className="flex items-center justify-center px-6 py-20">
+
+                <div className="bg-white rounded-lg shadow-sm p-10 text-center max-w-md w-full">
+
+                    <div className="flex justify-center mb-6">
+                        <div className="h-12 w-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+                    </div>
+
+                    <h1 className="text-xl font-semibold text-gray-900">
+                        Processing your payment
+                    </h1>
+
+                    <p className="text-sm text-gray-500 mt-3">
+                        Please wait while we confirm your payment.
+                        <br />
+                        Do not close or refresh this page.
+                    </p>
+
+                    <p className="text-sm text-gray-400 mt-6 animate-pulse">
+                        Connecting to payment provider...
+                    </p>
+
+                </div>
+
+            </div>
+        </div>
+    )
+}
+
+export default PaymentProcessingPage
