@@ -5,7 +5,7 @@ const OrderSummary = () => {
 
     return (
 
-        <div className="bg-gray-50 rounded-xl p-6 shadow-sm">
+        <div className="bg-white rounded-none p-4 shadow-none md:bg-gray-50 md:rounded-lg md:p-6 md:shadow-sm">
 
             <div className="flex items-center gap-2 text-gray-900 mb-5">
                 <span className="h-8 w-8 rounded-lg border bg-gray-50 flex items-center justify-center text-gray-600">

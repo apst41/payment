@@ -166,7 +166,7 @@ const PaymentMethods = () => {
     }
 
     return (
-        <div className="bg-gray-50 rounded-xl p-8 shadow-sm">
+        <div className="bg-white rounded-none p-4 shadow-none md:bg-gray-50 md:rounded-lg md:p-8 md:shadow-sm">
             <div className="mb-6">
                 <h2 className="text-2xl font-semibold text-gray-900">Payment Method</h2>
                 <p className="text-gray-500 mt-1">Choose how you'd like to pay</p>
@@ -231,14 +231,14 @@ const PaymentMethods = () => {
             </div>
 
             {method === "mobile" && (
-                <div className="bg-white rounded-2xl p-6 shadow-sm">
+                <div className="bg-white rounded-none p-0 shadow-none md:rounded-lg md:p-6 md:shadow-sm">
                     <h3 className="font-semibold text-gray-900 mb-4">Select Provider</h3>
 
                     <div className="grid md:grid-cols-2 gap-4 mb-6">
                         <label
                             className={cn(
                                 "cursor-pointer rounded-xl border p-4 flex items-center gap-4",
-                                provider === "airtel" ? "border-blue-500 ring-4 ring-blue-50" : "hover:bg-gray-50",
+                                provider === "airtel" ? "border-blue-500 shadow-sm" : "hover:bg-gray-50 border-gray-300",
                             )}
                         >
                             <input
@@ -260,7 +260,7 @@ const PaymentMethods = () => {
                         <label
                             className={cn(
                                 "cursor-pointer rounded-xl border p-4 flex items-center gap-4",
-                                provider === "tnm" ? "border-blue-500 ring-4 ring-blue-50" : "hover:bg-gray-50",
+                                provider === "tnm" ? "border-blue-500 shadow-sm" : "hover:bg-gray-50 border-gray-300",
                             )}
                         >
                             <input
@@ -338,7 +338,7 @@ const PaymentMethods = () => {
             )}
 
             {method === "bank" && (
-                <div className="bg-white rounded-2xl p-6 shadow-sm">
+                <div className="bg-white rounded-none p-0 shadow-none md:rounded-lg md:p-6 md:shadow-sm">
                     <div className="space-y-5">
                         <div>
                             <label className={labelClass("bankName")}>Select Bank</label>
@@ -436,7 +436,7 @@ const PaymentMethods = () => {
             )}
 
             {method === "card" && (
-                <div className="bg-white rounded-2xl p-6 shadow-sm">
+                <div className="bg-white rounded-none p-0 shadow-none md:rounded-lg md:p-6 md:shadow-sm">
                     <div className="flex items-center justify-between mb-6">
                         <span className="text-sm text-gray-500">Accepted cards</span>
                         <div className="flex items-center gap-2">
