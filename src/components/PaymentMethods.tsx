@@ -11,10 +11,69 @@ function cn(...classes: Array<string | false | null | undefined>) {
     return classes.filter(Boolean).join(" ")
 }
 
+function isValidEmail(email: string) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+}
+
+function luhnCheck(cardNumberDigits: string) {
+    let sum = 0
+    let shouldDouble = false
+
+    for (let i = cardNumberDigits.length - 1; i >= 0; i--) {
+        let digit = Number(cardNumberDigits[i])
+        if (Number.isNaN(digit)) return false
+
+        if (shouldDouble) {
+            digit *= 2
+            if (digit > 9) digit -= 9
+        }
+
+        sum += digit
+        shouldDouble = !shouldDouble
+    }
+
+    return sum % 10 === 0
+}
+
+function validateExpiry(value: string) {
+    const trimmed = value.trim()
+    const match = /^(\d{2})\s*\/\s*(\d{2})$/.exec(trimmed)
+    if (!match) return "Expiry must be MM/YY"
+
+    const mm = Number(match[1])
+    const yy = Number(match[2])
+    if (mm < 1 || mm > 12) return "Invalid expiry month"
+
+    const year = 2000 + yy
+    const now = new Date()
+    const currentYear = now.getFullYear()
+    const currentMonth = now.getMonth() + 1
+
+    if (year < currentYear) return "Card is expired"
+    if (year === currentYear && mm < currentMonth) return "Card is expired"
+
+    return null
+}
+
 const PaymentMethods = () => {
     const totalAmount = 23300
     const [method, setMethod] = useState<Method>("mobile")
     const [provider, setProvider] = useState<Provider>("airtel")
+
+    const [phoneNumber, setPhoneNumber] = useState("")
+    const [fullName, setFullName] = useState("")
+    const [emailAddress, setEmailAddress] = useState("")
+
+    const [bankName, setBankName] = useState("")
+    const [accountNumber, setAccountNumber] = useState("")
+    const [accountName, setAccountName] = useState("")
+
+    const [cardNumber, setCardNumber] = useState("")
+    const [cardExpiry, setCardExpiry] = useState("")
+    const [cardCvv, setCardCvv] = useState("")
+    const [cardholderName, setCardholderName] = useState("")
+
+    const [errors, setErrors] = useState<Record<string, string>>({})
 
     const helperText = useMemo(() => {
         if (method === "mobile") {
@@ -29,6 +88,82 @@ const PaymentMethods = () => {
 
         return "Your card details are encrypted and processed securely."
     }, [method, provider])
+
+    const labelClass = (field: string) =>
+        cn("block text-sm font-medium mb-2", errors[field] ? "text-red-500" : "text-gray-700")
+
+    const inputClass = (field: string) =>
+        cn(
+            INPUT_BASE,
+            errors[field] && "border-red-400 focus:border-red-500 focus:ring-red-100",
+        )
+
+    const setField = (field: string, value: string, setter: (v: string) => void) => {
+        setter(value)
+        if (errors[field]) {
+            setErrors((prev) => {
+                const next = { ...prev }
+                delete next[field]
+                return next
+            })
+        }
+    }
+
+    const validateForMethod = () => {
+        const next: Record<string, string> = {}
+
+        const normalizedPhoneDigits = phoneNumber.replace(/\D/g, "")
+        const normalizedEmail = emailAddress.trim()
+
+        if (method === "mobile") {
+            if (normalizedPhoneDigits.length < 10) {
+                next.phoneNumber = "Phone number must be at least 10 digits"
+            }
+        }
+
+        if (method === "bank") {
+            if (!bankName) next.bankName = "Please select your bank"
+
+            const acctDigits = accountNumber.replace(/\s/g, "")
+            if (acctDigits.length < 8) next.accountNumber = "Account number is required"
+
+            if (!accountName.trim()) next.accountName = "Account name is required"
+        }
+
+        if (method === "card") {
+            const digits = cardNumber.replace(/\D/g, "")
+            if (digits.length < 12 || digits.length > 19) {
+                next.cardNumber = "Card number is invalid"
+            } else if (!luhnCheck(digits)) {
+                next.cardNumber = "Card number is invalid"
+            }
+
+            const expiryError = validateExpiry(cardExpiry)
+            if (expiryError) next.cardExpiry = expiryError
+
+            const cvvDigits = cardCvv.replace(/\D/g, "")
+            if (cvvDigits.length < 3 || cvvDigits.length > 4) next.cardCvv = "CVV is invalid"
+
+            if (!cardholderName.trim()) next.cardholderName = "Cardholder name is required"
+        }
+
+        if (!fullName.trim()) next.fullName = "Name is required"
+        if (!normalizedEmail) next.emailAddress = "Valid email is required"
+        else if (!isValidEmail(normalizedEmail)) next.emailAddress = "Valid email is required"
+
+        setErrors(next)
+        return Object.keys(next).length === 0
+    }
+
+    const onPay = () => {
+        const ok = validateForMethod()
+        if (!ok) return
+
+        // Wire this up to your actual payment API later.
+        // For now, we just keep the UI/validation flow.
+        // eslint-disable-next-line no-console
+        console.log("Pay", { method, provider })
+    }
 
     return (
         <div className="bg-gray-50 rounded-xl p-8 shadow-sm">
@@ -147,7 +282,7 @@ const PaymentMethods = () => {
 
                     <div className="space-y-5">
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">Phone Number</label>
+                            <label className={labelClass("phoneNumber")}>Phone Number</label>
                             <div className="relative">
                                 <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">
                                     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -155,23 +290,42 @@ const PaymentMethods = () => {
                                         <path d="M11 18h2" />
                                     </svg>
                                 </span>
-                                <input className={cn(INPUT_BASE, "pl-11")} placeholder="099 XXX XXXX" />
+                                <input
+                                    value={phoneNumber}
+                                    onChange={(e) => setField("phoneNumber", e.target.value, setPhoneNumber)}
+                                    className={cn(inputClass("phoneNumber"), "pl-11")}
+                                    placeholder="099 XXX XXXX"
+                                />
                             </div>
+                            {errors.phoneNumber && <p className="mt-2 text-sm text-red-500">{errors.phoneNumber}</p>}
                         </div>
 
                         <div className="grid md:grid-cols-2 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">Full Name</label>
-                                <input className={INPUT_BASE} placeholder="John Banda" />
+                                <label className={labelClass("fullName")}>Full Name</label>
+                                <input
+                                    value={fullName}
+                                    onChange={(e) => setField("fullName", e.target.value, setFullName)}
+                                    className={inputClass("fullName")}
+                                    placeholder="John Banda"
+                                />
+                                {errors.fullName && <p className="mt-2 text-sm text-red-500">{errors.fullName}</p>}
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">Email Address</label>
-                                <input className={INPUT_BASE} placeholder="john@example.com" />
+                                <label className={labelClass("emailAddress")}>Email Address</label>
+                                <input
+                                    value={emailAddress}
+                                    onChange={(e) => setField("emailAddress", e.target.value, setEmailAddress)}
+                                    className={inputClass("emailAddress")}
+                                    placeholder="john@example.com"
+                                />
+                                {errors.emailAddress && <p className="mt-2 text-sm text-red-500">{errors.emailAddress}</p>}
                             </div>
                         </div>
 
                         <button
                             type="button"
+                            onClick={onPay}
                             className="w-full mt-2 bg-blue-600 hover:bg-blue-700 text-white py-3.5 rounded-lg font-semibold transition flex items-center justify-center gap-3"
                         >
                             <span>Pay MK {totalAmount.toLocaleString()}</span>
@@ -187,7 +341,7 @@ const PaymentMethods = () => {
                 <div className="bg-white rounded-2xl p-6 shadow-sm">
                     <div className="space-y-5">
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">Select Bank</label>
+                            <label className={labelClass("bankName")}>Select Bank</label>
                             <div className="relative">
                                 <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">
                                     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -200,11 +354,15 @@ const PaymentMethods = () => {
                                         <path d="M2 20h20" />
                                     </svg>
                                 </span>
-                                <select className={cn(INPUT_BASE, "pl-11 appearance-none")}>
-                                    <option>Choose your bank</option>
-                                    <option>National Bank</option>
-                                    <option>Standard Bank</option>
-                                    <option>FDH Bank</option>
+                                <select
+                                    value={bankName}
+                                    onChange={(e) => setField("bankName", e.target.value, setBankName)}
+                                    className={cn(inputClass("bankName"), "pl-11 appearance-none")}
+                                >
+                                    <option value="">Choose your bank</option>
+                                    <option value="National Bank">National Bank</option>
+                                    <option value="Standard Bank">Standard Bank</option>
+                                    <option value="FDH Bank">FDH Bank</option>
                                 </select>
                                 <span className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400">
                                     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -212,27 +370,52 @@ const PaymentMethods = () => {
                                     </svg>
                                 </span>
                             </div>
+                            {errors.bankName && <p className="mt-2 text-sm text-red-500">{errors.bankName}</p>}
                         </div>
 
                         <div className="grid md:grid-cols-2 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">Account Number</label>
-                                <input className={INPUT_BASE} placeholder="XXXX XXXX XXXX" />
+                                <label className={labelClass("accountNumber")}>Account Number</label>
+                                <input
+                                    value={accountNumber}
+                                    onChange={(e) => setField("accountNumber", e.target.value, setAccountNumber)}
+                                    className={inputClass("accountNumber")}
+                                    placeholder="XXXX XXXX XXXX"
+                                />
+                                {errors.accountNumber && <p className="mt-2 text-sm text-red-500">{errors.accountNumber}</p>}
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">Account Name</label>
-                                <input className={INPUT_BASE} placeholder="Account holder name" />
+                                <label className={labelClass("accountName")}>Account Name</label>
+                                <input
+                                    value={accountName}
+                                    onChange={(e) => setField("accountName", e.target.value, setAccountName)}
+                                    className={inputClass("accountName")}
+                                    placeholder="Account holder name"
+                                />
+                                {errors.accountName && <p className="mt-2 text-sm text-red-500">{errors.accountName}</p>}
                             </div>
                         </div>
 
                         <div className="grid md:grid-cols-2 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">Full Name</label>
-                                <input className={INPUT_BASE} placeholder="John Banda" />
+                                <label className={labelClass("fullName")}>Full Name</label>
+                                <input
+                                    value={fullName}
+                                    onChange={(e) => setField("fullName", e.target.value, setFullName)}
+                                    className={inputClass("fullName")}
+                                    placeholder="John Banda"
+                                />
+                                {errors.fullName && <p className="mt-2 text-sm text-red-500">{errors.fullName}</p>}
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">Email Address</label>
-                                <input className={INPUT_BASE} placeholder="john@example.com" />
+                                <label className={labelClass("emailAddress")}>Email Address</label>
+                                <input
+                                    value={emailAddress}
+                                    onChange={(e) => setField("emailAddress", e.target.value, setEmailAddress)}
+                                    className={inputClass("emailAddress")}
+                                    placeholder="john@example.com"
+                                />
+                                {errors.emailAddress && <p className="mt-2 text-sm text-red-500">{errors.emailAddress}</p>}
                             </div>
                         </div>
 
@@ -242,6 +425,7 @@ const PaymentMethods = () => {
 
                         <button
                             type="button"
+                            onClick={onPay}
                             className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3.5 rounded-lg font-semibold transition flex items-center justify-center gap-3"
                         >
                             <span>Pay MK {totalAmount.toLocaleString()}</span>
@@ -267,7 +451,7 @@ const PaymentMethods = () => {
 
                     <div className="space-y-5">
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">Card Number</label>
+                            <label className={labelClass("cardNumber")}>Card Number</label>
                             <div className="relative">
                                 <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">
                                     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -275,19 +459,36 @@ const PaymentMethods = () => {
                                         <path d="M2 10h20" />
                                     </svg>
                                 </span>
-                                <input className={cn(INPUT_BASE, "pl-11")} placeholder="4242 4242 4242 4242" />
+                                <input
+                                    value={cardNumber}
+                                    onChange={(e) => setField("cardNumber", e.target.value, setCardNumber)}
+                                    className={cn(inputClass("cardNumber"), "pl-11")}
+                                    placeholder="4242 4242 4242 4242"
+                                />
                             </div>
+                            {errors.cardNumber && <p className="mt-2 text-sm text-red-500">{errors.cardNumber}</p>}
                         </div>
 
                         <div className="grid md:grid-cols-2 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">Expiry Date</label>
-                                <input className={INPUT_BASE} placeholder="MM/YY" />
+                                <label className={labelClass("cardExpiry")}>Expiry Date</label>
+                                <input
+                                    value={cardExpiry}
+                                    onChange={(e) => setField("cardExpiry", e.target.value, setCardExpiry)}
+                                    className={inputClass("cardExpiry")}
+                                    placeholder="MM/YY"
+                                />
+                                {errors.cardExpiry && <p className="mt-2 text-sm text-red-500">{errors.cardExpiry}</p>}
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">CVV</label>
+                                <label className={labelClass("cardCvv")}>CVV</label>
                                 <div className="relative">
-                                    <input className={cn(INPUT_BASE, "pr-11")} placeholder="***" />
+                                    <input
+                                        value={cardCvv}
+                                        onChange={(e) => setField("cardCvv", e.target.value, setCardCvv)}
+                                        className={cn(inputClass("cardCvv"), "pr-11")}
+                                        placeholder="***"
+                                    />
                                     <span className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400">
                                         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                             <rect x="3" y="11" width="18" height="11" rx="2" />
@@ -295,27 +496,47 @@ const PaymentMethods = () => {
                                         </svg>
                                     </span>
                                 </div>
+                                {errors.cardCvv && <p className="mt-2 text-sm text-red-500">{errors.cardCvv}</p>}
                             </div>
                         </div>
 
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">Cardholder Name</label>
-                            <input className={INPUT_BASE} placeholder="JOHN BANDA" />
+                            <label className={labelClass("cardholderName")}>Cardholder Name</label>
+                            <input
+                                value={cardholderName}
+                                onChange={(e) => setField("cardholderName", e.target.value, setCardholderName)}
+                                className={inputClass("cardholderName")}
+                                placeholder="JOHN BANDA"
+                            />
+                            {errors.cardholderName && <p className="mt-2 text-sm text-red-500">{errors.cardholderName}</p>}
                         </div>
 
                         <div className="grid md:grid-cols-2 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">Full Name</label>
-                                <input className={INPUT_BASE} placeholder="John Banda" />
+                                <label className={labelClass("fullName")}>Full Name</label>
+                                <input
+                                    value={fullName}
+                                    onChange={(e) => setField("fullName", e.target.value, setFullName)}
+                                    className={inputClass("fullName")}
+                                    placeholder="John Banda"
+                                />
+                                {errors.fullName && <p className="mt-2 text-sm text-red-500">{errors.fullName}</p>}
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">Email Address</label>
-                                <input className={INPUT_BASE} placeholder="john@example.com" />
+                                <label className={labelClass("emailAddress")}>Email Address</label>
+                                <input
+                                    value={emailAddress}
+                                    onChange={(e) => setField("emailAddress", e.target.value, setEmailAddress)}
+                                    className={inputClass("emailAddress")}
+                                    placeholder="john@example.com"
+                                />
+                                {errors.emailAddress && <p className="mt-2 text-sm text-red-500">{errors.emailAddress}</p>}
                             </div>
                         </div>
 
                         <button
                             type="button"
+                            onClick={onPay}
                             className="w-full mt-2 bg-blue-600 hover:bg-blue-700 text-white py-3.5 rounded-lg font-semibold transition flex items-center justify-center gap-3"
                         >
                             <span className="inline-flex items-center gap-2">
