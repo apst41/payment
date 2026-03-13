@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react"
+import { useNavigate } from "react-router-dom"
 
 type Method = "mobile" | "bank" | "card"
 
@@ -56,6 +57,7 @@ function validateExpiry(value: string) {
 }
 
 const PaymentMethods = () => {
+    const navigate = useNavigate()
     const totalAmount = 23300
     const [method, setMethod] = useState<Method>("mobile")
     const [provider, setProvider] = useState<Provider>("airtel")
@@ -159,10 +161,8 @@ const PaymentMethods = () => {
         const ok = validateForMethod()
         if (!ok) return
 
-        // Wire this up to your actual payment API later.
-        // For now, we just keep the UI/validation flow.
-        // eslint-disable-next-line no-console
-        console.log("Pay", { method, provider })
+        // Default demo behaviour
+        navigate("/processing?result=success")
     }
 
     return (

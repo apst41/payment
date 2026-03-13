@@ -1,6 +1,30 @@
+import { useEffect } from "react"
+import { useNavigate, useSearchParams } from "react-router-dom"
 import PaymentHeader from "../components/PaymentHeader"
 
 const PaymentProcessingPage = () => {
+
+    const navigate = useNavigate()
+    const [searchParams] = useSearchParams()
+
+    const result = searchParams.get("result")
+
+    useEffect(() => {
+
+        const timer = setTimeout(() => {
+
+            if (result === "failure") {
+                navigate("/failure")
+            } else {
+                navigate("/success")
+            }
+
+        }, 2000)
+
+        return () => clearTimeout(timer)
+
+    }, [result, navigate])
+
     return (
         <div className="min-h-screen bg-gray-50">
 
