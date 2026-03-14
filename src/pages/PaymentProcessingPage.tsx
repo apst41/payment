@@ -8,22 +8,24 @@ const PaymentProcessingPage = () => {
     const [searchParams] = useSearchParams()
 
     const result = searchParams.get("result")
+    const reference = searchParams.get("reference")
 
     useEffect(() => {
 
         const timer = setTimeout(() => {
 
+            const ref = reference ? `?reference=${reference}` : ""
             if (result === "failure") {
-                navigate("/failure")
+                navigate(`/failure${ref}`)
             } else {
-                navigate("/success")
+                navigate(`/success${ref}`)
             }
 
         }, 2000)
 
         return () => clearTimeout(timer)
 
-    }, [result, navigate])
+    }, [result, reference, navigate])
 
     return (
         <div className="min-h-screen bg-gray-50">

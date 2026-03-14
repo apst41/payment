@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react"
 import { useNavigate } from "react-router-dom"
+import { api } from "../api/client"
+import type { Order } from "../api/types"
 
 type Method = "mobile" | "bank" | "card"
 
@@ -56,10 +58,16 @@ function validateExpiry(value: string) {
     return null
 }
 
-const PaymentMethods = () => {
+type PaymentMethodsProps = {
+    orderId: string
+    order: Order | null
+}
+
+const PaymentMethods = ({ orderId, order }: PaymentMethodsProps) => {
     const navigate = useNavigate()
-    const totalAmount = 23300
+    const totalAmount = order?.total ?? 0
     const [method, setMethod] = useState<Method>("mobile")
+    const [submitting, setSubmitting] = useState(false)
     const [provider, setProvider] = useState<Provider>("airtel")
 
     const [phoneNumber, setPhoneNumber] = useState("")
@@ -157,12 +165,25 @@ const PaymentMethods = () => {
         return Object.keys(next).length === 0
     }
 
-    const onPay = () => {
+    const onPay = async () => {
         const ok = validateForMethod()
         if (!ok) return
+        if (!orderId || totalAmount <= 0) return
 
-        // Default demo behaviour
-        navigate("/processing?result=success")
+        setSubmitting(true)
+        try {
+            const result = await api.submitPayment({
+                orderId,
+                method,
+                provider: method === "mobile" ? provider : undefined,
+            })
+            const ref = encodeURIComponent(result.reference)
+            navigate(`/processing?result=${result.status === "success" ? "success" : "failure"}&reference=${ref}`)
+        } catch {
+            setErrors({ form: "Payment could not be submitted. Please try again." })
+        } finally {
+            setSubmitting(false)
+        }
     }
 
     return (
@@ -170,6 +191,7 @@ const PaymentMethods = () => {
             <div className="mb-6">
                 <h2 className="text-2xl font-semibold text-gray-900">Payment Method</h2>
                 <p className="text-gray-500 mt-1">Choose how you'd like to pay</p>
+                {errors.form && <p className="mt-2 text-sm text-red-500">{errors.form}</p>}
             </div>
 
             <div className="grid grid-cols-3 gap-1 rounded-xl bg-gray-100 p-1 mb-8">
@@ -326,10 +348,10 @@ const PaymentMethods = () => {
                         <button
                             type="button"
                             onClick={onPay}
-                            className="w-full mt-2 bg-blue-600 hover:bg-blue-700 text-white py-3.5 rounded-lg font-semibold transition flex items-center justify-center gap-3"
+                            disabled={submitting}
+                            className="w-full mt-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white py-3.5 rounded-lg font-semibold transition flex items-center justify-center gap-3"
                         >
-                            <span>Pay MK {totalAmount.toLocaleString()}</span>
-                            <span aria-hidden="true">→</span>
+                            {submitting ? "Processing…" : <><span>Pay MK {totalAmount.toLocaleString()}</span><span aria-hidden="true">→</span></>}
                         </button>
 
                         <p className="text-center text-sm text-gray-500">{helperText}</p>
@@ -426,10 +448,10 @@ const PaymentMethods = () => {
                         <button
                             type="button"
                             onClick={onPay}
-                            className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3.5 rounded-lg font-semibold transition flex items-center justify-center gap-3"
+                            disabled={submitting}
+                            className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white py-3.5 rounded-lg font-semibold transition flex items-center justify-center gap-3"
                         >
-                            <span>Pay MK {totalAmount.toLocaleString()}</span>
-                            <span aria-hidden="true">→</span>
+                            {submitting ? "Processing…" : <><span>Pay MK {totalAmount.toLocaleString()}</span><span aria-hidden="true">→</span></>}
                         </button>
                     </div>
                 </div>
@@ -537,16 +559,19 @@ const PaymentMethods = () => {
                         <button
                             type="button"
                             onClick={onPay}
-                            className="w-full mt-2 bg-blue-600 hover:bg-blue-700 text-white py-3.5 rounded-lg font-semibold transition flex items-center justify-center gap-3"
+                            disabled={submitting}
+                            className="w-full mt-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white py-3.5 rounded-lg font-semibold transition flex items-center justify-center gap-3"
                         >
-                            <span className="inline-flex items-center gap-2">
-                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                    <rect x="3" y="11" width="18" height="11" rx="2" />
-                                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                                </svg>
-                                <span>Pay MK {totalAmount.toLocaleString()}</span>
-                            </span>
-                            <span aria-hidden="true">→</span>
+                            {submitting ? "Processing…" : <>
+                                <span className="inline-flex items-center gap-2">
+                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                        <rect x="3" y="11" width="18" height="11" rx="2" />
+                                        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                                    </svg>
+                                    <span>Pay MK {totalAmount.toLocaleString()}</span>
+                                </span>
+                                <span aria-hidden="true">→</span>
+                            </>}
                         </button>
 
                         <p className="text-center text-sm text-gray-500">{helperText}</p>
