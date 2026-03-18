@@ -178,7 +178,19 @@ const PaymentMethods = ({ orderId, order }: PaymentMethodsProps) => {
                 provider: method === "mobile" ? provider : undefined,
             })
             const ref = encodeURIComponent(result.reference)
-            navigate(`/processing?result=${result.status === "success" ? "success" : "failure"}&reference=${ref}`)
+            navigate(
+                `/processing?result=${result.status === "success" ? "success" : "failure"}&reference=${ref}`,
+                {
+                    state: {
+                        header: {
+                            merchantName: "Infinitypay",
+                            amount: order?.total ?? 0,
+                            orderId: order?.id
+                        },
+                        order
+                    }
+                }
+            )
         } catch {
             setErrors({ form: "Payment could not be submitted. Please try again." })
         } finally {

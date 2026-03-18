@@ -82,7 +82,12 @@ const PaymentSuccessPage = () => {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <PaymentHeader merchantName={merchant?.name ?? "Infinitypay"} />
+      <PaymentHeader
+          merchantName={merchant?.name ?? "Infinitypay"}
+          payingLabel="Payed to"
+          amount={order?.total}
+          orderId={order?.id}
+      />
 
       <div className="max-w-3xl mx-auto px-6 py-12">
         <div className="bg-white rounded-lg p-8 shadow-sm">

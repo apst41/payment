@@ -1,11 +1,15 @@
 import { useEffect } from "react"
-import { useNavigate, useSearchParams } from "react-router-dom"
+import { useNavigate, useSearchParams, useLocation } from "react-router-dom"
 import PaymentHeader from "../components/PaymentHeader"
 
 const PaymentProcessingPage = () => {
 
     const navigate = useNavigate()
     const [searchParams] = useSearchParams()
+    const location = useLocation()
+
+    const header = location.state?.header
+    const order = location.state?.order
 
     const result = searchParams.get("result")
     const reference = searchParams.get("reference")
@@ -15,22 +19,27 @@ const PaymentProcessingPage = () => {
         const timer = setTimeout(() => {
 
             const ref = reference ? `?reference=${reference}` : ""
+
             if (result === "failure") {
-                navigate(`/failure${ref}`)
+                navigate(`/failure${ref}`, { state: { header, order } })
             } else {
-                navigate(`/success${ref}`)
+                navigate(`/success${ref}`, { state: { header, order } })
             }
 
         }, 2000)
 
         return () => clearTimeout(timer)
 
-    }, [result, reference, navigate])
+    }, [result, reference, navigate, header, order])
 
     return (
         <div className="min-h-screen bg-gray-50">
 
-            <PaymentHeader merchantName="Infinitypay" />
+            <PaymentHeader
+                merchantName={header?.merchantName}
+                amount={header?.amount}
+                orderId={header?.orderId}
+            />
 
             <div className="flex items-center justify-center px-6 py-20">
 

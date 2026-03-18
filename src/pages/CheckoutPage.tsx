@@ -19,8 +19,6 @@ const CheckoutPage = () => {
     useEffect(() => {
 
         let cancelled = false
-        setLoading(true)
-        setError(null)
 
         Promise.all([
             api.getMerchant(),
